@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>Rebuild the Bridge</title>
+<meta name="claude:search" content="A reading skills review game for the novel in verse Up From the Sea. Students answer questions on practice poems to lay planks across a bridge, build streaks, and keep notes on the novel. Also a test review quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Inter:wght@400;600&display=swap">
+<style>
+/* layout: header, bridge progress, one card at a time */
+:root{--bg:#eef5f6;--card:#fff;--fg:#14272f;--sea:#0f5c6e;--on:#fff;--wood:#b5722f;--line:#bcd2d7;--good:#d9f2de;--goodfg:#124b22;--bad:#fbe1de;--badfg:#701a13}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1a20;--card:#12272f;--fg:#e6f1f3;--sea:#6cc3d5;--on:#06161c;--wood:#e0a060;--line:#2d4b55;--good:#153d22;--goodfg:#c3efce;--bad:#4a1c18;--badfg:#ffd0ca;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0b1a20;--card:#12272f;--fg:#e6f1f3;--sea:#6cc3d5;--on:#06161c;--wood:#e0a060;--line:#2d4b55;--good:#153d22;--goodfg:#c3efce;--bad:#4a1c18;--badfg:#ffd0ca;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 Inter,system-ui,sans-serif;margin:0}
+main{max-width:720px;margin:auto;padding:16px}
+h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.2;margin:0 0 8px}h1{color:var(--sea);font-size:2rem}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--sea);background:var(--card);color:var(--fg);border-radius:8px;padding:10px 14px}
+button.go{background:var(--sea);color:var(--on);font-weight:600}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.poem{white-space:pre-line;font-family:Georgia,serif}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.opt.right{background:var(--good);color:var(--goodfg)}.opt.wrong{background:var(--bad);color:var(--badfg)}.opt:disabled{cursor:default}
+.bridge{display:flex;gap:3px;height:34px;align-items:center;border-block:3px solid var(--line);margin:10px 0}
+.bridge i{flex:1;height:24px;border:1px dashed var(--line);border-radius:2px}
+.bridge i.on{background:var(--wood);border:0;animation:drop .4s ease-out}
+@keyframes drop{from{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.bridge i.on{animation:none}}
+.hud{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+textarea{width:100%;min-height:76px;font:inherit;padding:8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+label{font-weight:600}
+</style>
+<main>
+<h1>Rebuild the Bridge</h1>
+<div class="row"><button id="gameBtn">Game</button><button id="notesBtn">Novel notes</button></div>
+<div id="game">
+<div class="bridge" id="bridge" role="img" aria-label="Bridge progress"></div>
+<div class="hud"><span id="round"></span><span id="score"></span><span id="streak"></span></div>
+<div id="stage" aria-live="polite"></div>
+</div>
+<div id="notes" hidden>
+<div class="card"><h2>Novel notes</h2><p>No answer key here. Use your book. For each, name one specific moment, then say what it means.</p></div>
+<div id="tracker"></div>
+<button id="copy">Copy my notes</button> <span id="st" role="status"></span>
+<textarea id="out" hidden aria-label="Notes to copy"></textarea>
+</div>
+</main>
+<script>
+const SK=["Inference","Theme","Characterization","Symbolism","Conflict"];
+const s=(stem,a,why)=>({skill:a,stem,opts:SK,right:a,why,fixed:true});
+const q=(skill,stem,right,others,why)=>({skill,stem,right,opts:[right,...others],why});
+const ROUNDS=[
+{name:"Skill Sort",intro:"Name the skill each question is testing. Knowing the skill tells you what to look for.",qs:[
+s("\"What can the reader conclude about why Lena skips the party?\"","Inference","\"Conclude\" asks you to combine clues with what you know."),
+s("\"What message about friendship does the ending suggest?\"","Theme","A message about life is a theme."),
+s("\"What do Omar's actions reveal about the kind of person he is?\"","Characterization","It asks what a person is like, based on what they do."),
+s("\"What does the cracked watch stand for?\"","Symbolism","A concrete object carries a bigger idea."),
+s("\"What two things is Dee torn between?\"","Conflict","Being torn means two forces pull against each other.")]},
+{name:"The Tin",poem:`The fire took the porch,
+the piano,
+the pencil marks on the door
+that said how tall I was.
+It left one dented tin
+of my grandmother's recipes.
+
+Mr. Ortiz from next door
+offers to buy me a new one,
+shiny, with a lid that shuts.
+Don't touch it! I yell.
+He steps back.
+I hold the tin so hard
+the dent bites my palm.
+
+I'm fine, I tell him.
+I'm fine,
+I tell the sidewalk.
+Then I sit down on it
+and can't get up.`,qs:[
+q("Inference","Why does the speaker most likely yell at Mr. Ortiz?","The tin is one of the few links left to life before the fire.",["Mr. Ortiz has often taken things without asking first.","The speaker plans to sell the tin to help pay for repairs.","The speaker dislikes getting gifts that look expensive."],"The opening list shows how much was lost, so the tin cannot simply be replaced."),
+q("Characterization","What does repeating \"I'm fine\" reveal about the speaker?","The speaker is trying to hold back feelings that are too big.",["The speaker has recovered faster than the neighbors expected.","The speaker wants Mr. Ortiz to feel guilty for offering help.","The speaker is too distracted to hear what others are saying."],"The words say one thing. Sitting down and not getting up says another."),
+q("Symbolism","What does the dented tin most likely stand for?","Family memory that is damaged but still there",["The danger of caring too much about objects","The speaker's wish to become a famous cook","The kindness of neighbors after a disaster"],"It came from a grandmother and it survived with damage."),
+q("Conflict","Which best describes the speaker's internal conflict?","Trying to seem strong while feeling overwhelmed",["Wanting to rebuild the house but lacking the money","Arguing with a neighbor over who should own the tin","Trying to escape a fire that is still spreading nearby"],"Internal means inside the speaker."),
+q("Theme","Which theme does the poem best support?","A small object can matter greatly after a large loss.",["After a loss, people should replace things very quickly.","Neighbors can never understand another family's trouble.","People who keep old objects will never be able to move on."],"The tin matters because so little is left. Watch for extreme words like \"never.\"")]},
+{name:"The Ladder",poem:`At the new school,
+two towns from where the tornado hit,
+Priya asks why I won't
+climb the ladder to paint the set.
+
+I almost make a joke.
+Instead I tell her
+about the stairwell,
+the roar,
+my brother's hand slipping.
+He's okay, I say fast.
+I'm the one who isn't.
+
+She doesn't say Don't be scared.
+She puts both hands on the ladder.
+I've got the bottom, she says.
+
+My knees argue.
+I put one foot
+on the first rung.`,qs:[
+q("Inference","Why is it important that the speaker does not make a joke?","It shows the speaker is ready to trust Priya with the truth.",["It shows the speaker does not think Priya is very funny.","It shows the speaker has forgotten what happened that day.","It shows the speaker wants to be excused from painting."],"A joke would hide the fear. Telling the story opens it up."),
+q("Characterization","What does \"My knees argue\" followed by the first step show?","The speaker still feels fear but chooses to try.",["The speaker is no longer afraid of heights at all.","The speaker is acting only to avoid a bad grade.","The speaker is annoyed that Priya keeps watching."],"The fear is still there, and so is the step."),
+q("Text evidence","Which line best shows Priya helps without taking over?","\"I've got the bottom, she says.\"",["\"Priya asks why I won't\"","\"climb the ladder to paint the set.\"","\"I put one foot / on the first rung.\""],"She steadies the ladder and leaves the climbing to the speaker."),
+q("Symbolism","What might the ladder represent?","A hard path toward facing what happened",["The speaker's goal of designing stage sets","The distance between the old and new towns","The damage the tornado did to the school"],"It is the thing the speaker has avoided, taken one rung at a time."),
+q("NOT supported","Which statement about the speaker is NOT supported?","The speaker blames Priya for bringing it up.",["The speaker has moved to a different school.","The speaker's brother survived the tornado.","The speaker is still affected by that day."],"Nothing in the lines shows blame. Check each choice against the poem.")]}];
+const $=i=>document.getElementById(i);
+const TOTAL=ROUNDS.reduce((n,r)=>n+r.qs.length,0);
+let ri,queue,score,streak,best,planks,missed;
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function hud(){
+ [...$("bridge").children].forEach((p,i)=>p.classList.toggle("on",i<planks));
+ $("bridge").setAttribute("aria-label","Bridge: "+planks+" of "+TOTAL+" planks");
+ $("round").textContent=ri<ROUNDS.length?"Round "+(ri+1)+" of "+ROUNDS.length:"Complete";
+ $("score").textContent="Score "+score;$("streak").textContent="Streak "+streak}
+function card(title,text,label,fn){const c=el("div","card");c.append(el("h2","",title),el("p","",text));
+ const b=el("button","go",label);b.onclick=fn;c.append(b);$("stage").replaceChildren(c);hud();return c}
+function start(){ri=0;score=streak=best=planks=0;missed={};
+ card("The bridge washed out","Each correct answer lays a plank. Answer several in a row for bonus points. A missed question comes back until you get it. Lay all "+TOTAL+" planks to cross.","Start building",intro)}
+function intro(){const r=ROUNDS[ri];queue=shuffle(r.qs);card(r.name,r.intro||"Read the practice poem closely. It stays on screen while you answer.","Begin round",ask)}
+function ask(){
+ const r=ROUNDS[ri],x=queue[0],c=el("div","card"),wrap=el("div");
+ if(r.poem)wrap.append(el("div","card poem",r.poem));
+ c.append(el("p","",r.poem?x.skill:r.name),el("h2","",x.stem));
+ const fb=el("p");fb.setAttribute("role","status");
+ const bs=(x.fixed?x.opts:shuffle(x.opts)).map(o=>{const b=el("button","opt",o);b.onclick=()=>{
+  const ok=o===x.right;queue.shift();
+  bs.forEach(y=>y.disabled=true);
+  let msg;
+  if(ok){const pts=100+25*streak;streak++;best=Math.max(best,streak);score+=pts;planks++;b.classList.add("right");b.textContent="✓ "+o;msg="Plank laid! +"+pts+". "+x.why}
+  else{streak=0;missed[x.skill]=(missed[x.skill]||0)+1;queue.push(x);b.classList.add("wrong");b.textContent="✗ "+o;msg="Not yet. Reread and think it over. This one will come back."}
+  fb.textContent=msg;hud();
+  const n=el("button","go",queue.length?"Next":ri<ROUNDS.length-1?"Next round":"Cross the bridge");
+  n.onclick=()=>{if(queue.length)ask();else{ri++;ri<ROUNDS.length?intro():end()}};
+  c.append(n);n.focus()};return b});
+ c.append(...bs,fb);wrap.append(c);$("stage").replaceChildren(wrap);hud()}
+function end(){
+ const m=Object.entries(missed).map(([k,v])=>k+" ("+v+")").join(", ");
+ const report="Rebuild the Bridge: score "+score+", best streak "+best+". "+(m?"Skills to review: "+m+".":"No misses.");
+ const c=card("You made it across!",report,"Play again",start);
+ const b=el("button","","Copy my results"),n=el("button","","Go to Novel notes"),st=el("p");
+ b.onclick=()=>copy(report,st);n.onclick=()=>show(true);c.append(" ",b," ",n,st)}
+function copy(text,st){const fail=()=>{const o=$("out");st.textContent="Copying is blocked here. Select the text and copy it: "+text};
+ navigator.clipboard?navigator.clipboard.writeText(text).then(()=>st.textContent="Copied!",fail):fail()}
+const T=[["bridge","The washed-away bridge","What did it connect? What is different once it is gone?"],["pine","The single pine tree","What is around it? How does Kai respond to it?"],["ball","The soccer ball","Find two moments. Does Kai feel the same way both times?"],["zero","The visit to Ground Zero","What does Kai notice there?"],["dad","Kai and his father","What does Kai think of his father early on? Does that change?"],["shin","Shin as a friend","What does Shin do, not just say?"],["run","Running away or staying","What pulls Kai each direction?"],["link","The Impossible or \"After Maria\"","Compare one moment or idea with Kai's story."]];
+let saved={};try{saved=JSON.parse(localStorage.getItem("uftsReview"))||{}}catch(e){}
+T.forEach(([k,name,hint])=>{const c=el("div","card"),l=el("label","",name),t=el("textarea");l.htmlFor=t.id="t_"+k;t.value=saved[k]||"";t.placeholder="Moment and meaning";
+ t.oninput=()=>{saved[k]=t.value;try{localStorage.setItem("uftsReview",JSON.stringify(saved))}catch(e){}};c.append(l,el("p","",hint),t);$("tracker").append(c)});
+$("copy").onclick=()=>copy(T.map(([k,n])=>n+":\n"+(saved[k]||"(blank)")).join("\n\n"),$("st"));
+function show(n){$("notes").hidden=!n;$("game").hidden=n}
+$("gameBtn").onclick=()=>show(false);$("notesBtn").onclick=()=>show(true);
+for(let i=0;i<TOTAL;i++)$("bridge").append(el("i"));
+start();
+</script>
+</body>
+</html>
